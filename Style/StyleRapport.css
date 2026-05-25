@@ -1,0 +1,141 @@
+/* RESET */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* BODY */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, rgb(170, 186, 238), #ffffff);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* CARD */
+.card {
+    background: white;
+    width: 550px;
+    padding: 35px;
+    border-radius: 18px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    text-align: center;
+    animation: fadeIn 0.8s ease;
+}
+
+/* TITRE */
+.card h2 {
+    color: #1e3a8a;
+    margin-bottom: 15px;
+}
+
+/* RESULT GRID */
+.result-grid {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 0;
+}
+
+.box {
+    flex: 1;
+    margin: 5px;
+    padding: 15px;
+    border-radius: 10px;
+    background: #f4f6f9;
+}
+
+/* TEXTE */
+.box span {
+    display: block;
+    font-size: 14px;
+    color: #666;
+}
+
+.box strong {
+    font-size: 18px;
+    color: #111;
+}
+
+/* BADGE NIVEAU */
+.badge {
+    display: inline-block;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+/* COULEURS */
+.faible {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.moyen {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.eleve {
+    background: #fee2e2;
+    color: #7f1d1d;
+}
+
+/* RECOMMANDATION */
+.reco {
+    background: #eef2ff;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 20px;
+    text-align: left;
+}
+
+.reco h3 {
+    margin-bottom: 10px;
+    color: #1e3a8a;
+}
+
+/* BOUTON */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 12px 20px;
+    background: #1e3a8a;
+    color: white;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.btn-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+}
+
+.btn:hover {
+    background: #2563eb;
+
+}
+
+.card:hover {
+    transform: scale(1.01);
+    transition: 0.3s;
+}
+/* ANIMATION */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

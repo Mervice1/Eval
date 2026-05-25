@@ -1,0 +1,163 @@
+/* RESET */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* BODY */
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, rgb(170, 186, 238), #ffffff);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* CARD */
+.card {
+    background: white;
+    padding: 35px;
+    width: 380px;
+    border-radius: 15px;
+    box-shadow: 0 15px 35px rgba(247, 235, 235, 0.2);
+    text-align: center;
+    animation: fadeIn 0.8s ease-in-out;
+}
+
+/* TITRE */
+.card h2 {
+    margin-bottom: 20px;
+    color: #1e3a8a;
+}
+
+/* OPTIONS */
+.option {
+    display: flex;
+    align-items: center;
+    background: #f4f6f9;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.option:hover {
+    background: #1e3a8a;
+    color: white;
+}
+
+/* RADIO */
+.option input {
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+/* BOUTON */
+button {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: #1e3a8a;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #1e3a8a;
+}
+
+.actions {
+    display: flex;
+    justify-content: center; /* centre les boutons */
+    gap: 15px; /* espace entre les deux */
+    margin-top: 20px;
+}
+
+.actions button,
+.actions .btn-retour {
+    flex: 1; /* les deux prennent la même largeur */
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    text-align: center;
+}
+
+/* Bouton Afficher */
+.actions button {
+    background: #1e3a8a;
+    color: white;
+}
+
+.actions button:hover {
+    background: #2563eb;
+
+}
+
+/* Bouton Retour */
+.actions .btn-retour {
+    background: #6c757d;
+    color: white;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.actions .btn-retour:hover {
+    background: #495057;
+}
+
+.actions button,
+.actions .btn-retour {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.action-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+}
+
+/* ERREUR */
+.error {
+    margin-top: 10px;
+    color: red;
+    font-size: 14px;
+    display: none;
+}
+
+/* ANIMATION */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.option input:checked + label {
+    font-weight: bold;
+}
+
+.card {
+    margin-top: 80px; /* espace sous navbar */
+}
+
+.option input:checked + label {
+    color: #1e3a8a;
+}

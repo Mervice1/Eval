@@ -1,0 +1,158 @@
+/* RESET */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* BODY */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, rgb(170, 186, 238), #ffffff);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* CONTAINER */
+.container {
+    background: white;
+    width: 500px;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+    animation: fadeIn 0.8s ease;
+}
+
+/* TITRE */
+h2 {
+    text-align: center;
+    color: #1e3a8a;
+}
+
+.titre {
+    text-align: center;
+    margin-bottom: 20px;
+    font-weight: bold;
+    color: #444;
+}
+
+/* QUESTION */
+.question {
+    display: none;
+    animation: slideIn 0.5s ease;
+}
+
+.question-text {
+    margin-bottom: 15px;
+    font-size: 16px;
+}
+
+/* CHOIX */
+.choix {
+    display: block;
+    background: #f4f6f9;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.choix:hover {
+    background: #1e3a8a;
+    color: white;
+}
+
+/* RADIO */
+.choix input {
+    margin-right: 10px;
+}
+
+/* BOUTON */
+.btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #1e3a8a;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn:hover {
+    background: #1e3a8a;
+}
+
+/* ERREUR */
+.error {
+    color: red;
+    font-size: 13px;
+    display: none;
+    margin-top: 5px;
+}
+
+.actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.back {
+    background: #6b7280;
+}
+
+.back:hover {
+    background: #4b5563;
+}
+
+.next {
+    background: #1e3a8a;
+
+}
+
+.next:hover {
+    background: #2563eb;
+
+}
+.progress{
+    width:100%;
+    background:#ddd;
+    border-radius:20px;
+    margin-bottom:30px;
+    overflow:hidden;
+}
+
+.progress-bar{
+    height:12px;
+    width:0%;
+    background:#007BFF;
+}
+/* ANIMATIONS */
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(30px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+
+@keyframes slideIn {
+    from {opacity: 0; transform: translateX(30px);}
+    to {opacity: 1; transform: translateX(0);}
+}
+.question input:checked + label {
+    color: #1e3a8a;
+}
