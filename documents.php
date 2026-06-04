@@ -28,6 +28,13 @@ $risque_lower = strtolower(trim($risque ?? ''));
 $processus = $_POST['processus'] ?? $_GET['processus'] ?? '';
 $responses = $_POST['reponses'] ?? [];
 $restoreStep = max(0, count($responses) - 1);
+$mode_evaluation = $_POST['mode_evaluation'] ?? ($_GET['mode_evaluation'] ?? ($_SESSION['mode_evaluation'] ?? 'complete'));
+
+if(!in_array($mode_evaluation, ['complete', 'processus', 'documents'])){
+    $mode_evaluation = 'complete';
+}
+
+$_SESSION['mode_evaluation'] = $mode_evaluation;
 
 $documents = [];
 
@@ -157,6 +164,8 @@ function e($value)
                     <input type="hidden" name="risque" value="<?php echo (int)$id_risque; ?>">
                     <input type="hidden" name="processus" value="<?php echo e($processus); ?>">
                     <input type="hidden" name="restore_step" value="<?php echo (int)$restoreStep; ?>">
+                    <input type="hidden" name="mode_evaluation" value="<?php echo e($mode_evaluation); ?>">
+                    <input type="hidden" name="mode" value="<?php echo e($mode_evaluation); ?>">
 
                     <div class="upload-grid">
                         <?php foreach($documents as $document): ?>
@@ -190,15 +199,27 @@ function e($value)
                     </div>
 
                     <div class="actions">
-                        <button
-                            type="submit"
-                            class="btn secondary"
-                            formaction="questionnaire.php"
-                            formmethod="post"
-                            formnovalidate
-                        >
-                            Retour
-                        </button>
+                        <?php if($mode_evaluation === 'documents'): ?>
+                            <button
+                                type="submit"
+                                class="btn secondary"
+                                formaction="risque.php"
+                                formmethod="get"
+                                formnovalidate
+                            >
+                                Retour
+                            </button>
+                        <?php else: ?>
+                            <button
+                                type="submit"
+                                class="btn secondary"
+                                formaction="questionnaire.php"
+                                formmethod="post"
+                                formnovalidate
+                            >
+                                Retour
+                            </button>
+                        <?php endif; ?>
 
                         <button type="submit" class="btn primary">
                             Analyser les documents

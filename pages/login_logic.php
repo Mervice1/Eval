@@ -10,25 +10,7 @@ $error = "";
 
 function redirectLoginUserByRole($role)
 {
-    switch (strtolower(trim($role))) {
-        case 'administrateur':
-        case 'admin':
-            header("Location: admin/index.php");
-            break;
-
-        case 'controleur':
-            header("Location: processus.php");
-            break;
-
-        case 'lecteur':
-            header("Location: tableau_de_bord.php");
-            break;
-
-        default:
-            header("Location: index.php");
-            break;
-    }
-
+    header("Location: /Evalution_app/index.php");
     exit;
 }
 

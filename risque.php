@@ -39,6 +39,14 @@ require_once "auth.php";
 if (isset($_GET['processus']) && !empty($_GET['processus'])) {
 
     $processus_choisi = $_GET['processus'];
+    $mode_evaluation = $_GET['mode'] ?? ($_SESSION['mode_evaluation'] ?? 'complete');
+
+    if(!in_array($mode_evaluation, ['complete', 'processus', 'documents'])){
+        $mode_evaluation = 'complete';
+    }
+
+    $_SESSION['mode_evaluation'] = $mode_evaluation;
+    $action = ($mode_evaluation === 'documents') ? 'documents.php' : 'questionnaire.php';
 
     echo "<h2>Choisissez un risque</h2>";
     echo "<p class='processus'>Processus : <strong>".htmlspecialchars($processus_choisi, ENT_QUOTES, 'UTF-8')."</strong></p>";
@@ -49,8 +57,9 @@ if (isset($_GET['processus']) && !empty($_GET['processus'])) {
     $stmt->execute();
     $result = $stmt->get_result();
 
-    echo "<form method='post' action='questionnaire.php' onsubmit='return validerFormulaire()'>";
+    echo "<form method='post' action='".$action."' onsubmit='return validerFormulaire()'>";
     echo "<input type='hidden' name='processus' value='".htmlspecialchars($processus_choisi, ENT_QUOTES, 'UTF-8')."'>";
+    echo "<input type='hidden' name='mode_evaluation' value='".htmlspecialchars($mode_evaluation, ENT_QUOTES, 'UTF-8')."'>";
 
     if ($result->num_rows > 0) {
         while ($row = $result->fetch_assoc()) {
@@ -67,7 +76,7 @@ if (isset($_GET['processus']) && !empty($_GET['processus'])) {
 
    
     echo "<div class='actions'>";
-    echo "<a href='processus.php' class='btn-retour'>Retour</a>";
+    echo "<a href='processus.php?mode=".urlencode($mode_evaluation)."' class='btn-retour'>Retour</a>";
     echo "<button type='submit'>Évaluer</button>";
     echo "</div>";
 

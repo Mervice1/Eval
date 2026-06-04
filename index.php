@@ -266,7 +266,7 @@ $role = $_SESSION['user']['role'] ?? '';
                         <button class="btn-primary" onclick="window.location.href='admin/index.php'"><i class="fas fa-gauge-high" aria-hidden="true"></i> Espace administration</button>
                         <button class="btn-secondary" onclick="window.location.href='logout.php'"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Déconnexion</button>
                     <?php elseif($role === 'Controleur'): ?>
-                        <button class="btn-primary" onclick="window.location.href='processus.php'"><i class="fas fa-play" aria-hidden="true"></i> Commencer une evaluation</button>
+                        <button class="btn-primary" onclick="window.location.href='evaluation.php'"><i class="fas fa-play" aria-hidden="true"></i> Commencer une evaluation</button>
                         <button class="btn-secondary" onclick="window.location.href='rapports.php'"><i class="fas fa-file-lines" aria-hidden="true"></i> Voir les rapports</button>
                     <?php elseif($role === 'Lecteur'): ?>
                         <button class="btn-primary" onclick="window.location.href='tableau_de_bord.php'"><i class="fas fa-chart-pie" aria-hidden="true"></i> Tableau de bord</button>

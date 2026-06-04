@@ -732,8 +732,47 @@ function chargerExcel($filePath){
     $sheet = $spreadsheet->getActiveSheet();
 
     $data = [];
+    $mapping = [];
+    $headerRow = 1;
+
+    foreach ($sheet->getRowIterator() as $rowIndex => $row) {
+        if($rowIndex > 10) break;
+
+        $candidate = [];
+        $i = 0;
+
+        $cellIterator = $row->getCellIterator();
+        $cellIterator->setIterateOnlyExistingCells(false);
+
+        foreach ($cellIterator as $cell) {
+            $col = nettoyerColonne($cell->getValue());
+
+            if(preg_match('/ref|reference|facture|piece|numero|num/', $col)){
+                $candidate['ref'] = $i;
+            }
+
+            if(preg_match('/montant|ttc|total|paiement|valeur/', $col)){
+                $candidate['montant'] = $i;
+            }
+
+            $i++;
+        }
+
+        if(isset($candidate['ref']) && isset($candidate['montant'])){
+            $mapping = $candidate;
+            $headerRow = $rowIndex;
+            break;
+        }
+    }
+
+    $refIndex = $mapping['ref'] ?? 1;
+    $montantIndex = $mapping['montant'] ?? 4;
 
     foreach ($sheet->getRowIterator() as $row) {
+
+        if($row->getRowIndex() <= $headerRow){
+            continue;
+        }
 
         $cells = [];
 
@@ -742,16 +781,16 @@ function chargerExcel($filePath){
         }
 
         // sécurisation
-        if(!isset($cells[1]) || !isset($cells[4])) continue;
+        if(!isset($cells[$refIndex]) || !isset($cells[$montantIndex])) continue;
 
         $ref = strtoupper(trim($cells[1]));      // colonne Référence
         $montant = $cells[4];                    // colonne 5 (index 4)
 
-        // nettoyage montant
-        $montant = str_replace(['€',' ', ','], ['', '', '.'], $montant);
-        $montant = floatval($montant);
+        $ref = normaliserReference($cells[$refIndex]);
+        $montant = $cells[$montantIndex];
+        $montant = normaliserMontant($montant);
 
-        if($ref != '' && strtolower($ref) != 'référence'){
+        if($ref != '' && $montant != 0){
             $data[$ref] = $montant;
         }
     }
@@ -763,6 +802,10 @@ function normaliserDateTresorerie($date){
 
     if(!$date) return null;
 
+    if($date instanceof DateTimeInterface){
+        return $date->format('Y-m-d');
+    }
+
     // si Excel donne un nombre (date Excel)
     if(is_numeric($date)){
         return date('Y-m-d', \PhpOffice\PhpSpreadsheet\Shared\Date::excelToTimestamp($date));
@@ -771,7 +814,7 @@ function normaliserDateTresorerie($date){
     $date = trim($date);
     $date = str_replace(['/', '.'], '-', $date);
 
-    $formats = ['d-m-Y', 'Y-m-d', 'm-d-Y'];
+    $formats = ['d-m-Y', 'Y-m-d', 'm-d-Y', 'd-m-y', 'd/m/Y', 'Y/m/d', 'm/d/Y'];
 
     foreach ($formats as $format) {
         $d = DateTime::createFromFormat($format, $date);
@@ -790,7 +833,7 @@ function normaliserRefTresorerie($ref){
 }
 
 function normaliserMontantTresorerie($m){
-    return round(floatval(str_replace(['€',' ', ','], ['', '', '.'], $m)), 2);
+    return round(normaliserMontant($m), 2);
 }
 function detecterColonnes($sheet){
 
@@ -842,16 +885,81 @@ function detecterColonnes($sheet){
     return $mapping;
 }
 
+function detecterColonnesTresorerieRobuste($sheet){
+
+    $mapping = [];
+    $bestCount = 0;
+
+    foreach ($sheet->getRowIterator() as $rowIndex => $row) {
+        if($rowIndex > 10) break;
+
+        $candidate = [];
+        $i = 0;
+
+        $cellIterator = $row->getCellIterator();
+        $cellIterator->setIterateOnlyExistingCells(false);
+
+        foreach ($cellIterator as $cell) {
+            $col = nettoyerColonne($cell->getValue());
+            $compact = str_replace(' ', '', $col);
+
+            if(preg_match('/date|jour/', $compact)){
+                $candidate['date'] = $i;
+            }
+
+            if(
+                preg_match('/ref|reference|rfrence|facture|piece|numero|num/', $compact) ||
+                str_contains($compact, 'inv') ||
+                str_contains($compact, 'trx')
+            ){
+                $candidate['ref'] = $i;
+            }
+
+            if(preg_match('/libell|lbell|description|motif|designation|operation|tiers|client|fournisseur/', $compact)){
+                $candidate['libelle'] = $i;
+            }
+
+            if(preg_match('/debit|dbit|sortie|decaissement|dcaissement|depense|dpense|retrait|charge|paiement/', $compact)){
+                $candidate['debit'] = $i;
+            }
+
+            if(preg_match('/credit|crdit|entree|entre|encaissement|recette|versement|depot|reglement|rglement/', $compact)){
+                $candidate['credit'] = $i;
+            }
+
+            if(preg_match('/montant|ttc|total|valeur|somme|amount/', $compact)){
+                $candidate['montant'] = $i;
+            }
+
+            $i++;
+        }
+
+        $count = count($candidate);
+        if($count > $bestCount){
+            $candidate['_header_row'] = $rowIndex;
+            $mapping = $candidate;
+            $bestCount = $count;
+        }
+
+        if(isset($candidate['date']) && (isset($candidate['ref']) || isset($candidate['libelle'])) && (isset($candidate['montant']) || isset($candidate['debit']) || isset($candidate['credit']))){
+            $candidate['_header_row'] = $rowIndex;
+            return $candidate;
+        }
+    }
+
+    return $mapping;
+}
+
 function chargerExcelTresorerie($filePath){
 
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
     $sheet = $spreadsheet->getActiveSheet();
 
-    $mapping = detecterColonnes($sheet);
+    $mapping = detecterColonnesTresorerieRobuste($sheet);
 
     // sécurité minimum
     if(!isset($mapping['date'])){
-        die(" Colonne DATE non détectée");
+        return [];
     }
 
     // fallback si pas de référence
@@ -865,7 +973,7 @@ function chargerExcelTresorerie($filePath){
     foreach ($sheet->getRowIterator() as $row) {
 
         // ignorer header
-        if($first){
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)){
             $first = false;
             continue;
         }
@@ -876,52 +984,57 @@ function chargerExcelTresorerie($filePath){
             $cells[] = $cell->getValue();
         }
 
-        $date = trim($cells[$mapping['date']] ?? '');
-        $ref  = strtoupper(trim($cells[$mapping['ref']] ?? ''));
+        $date = $cells[$mapping['date']] ?? '';
+        $ref  = strtoupper(trim((string)($cells[$mapping['ref']] ?? '')));
 
         // nettoyage référence
-        $ref = preg_replace('/[^A-Z0-9\-]/', '', $ref);
+        $ref = normaliserRefTresorerie($ref);
+        if($ref === ''){
+            $ref = 'MOUVEMENT';
+        }
 
         $montant = 0;
 
         // CREDIT prioritaire
         if(isset($mapping['credit'])){
             $val = $cells[$mapping['credit']] ?? 0;
-            $val = str_replace(['€',' ', ','], ['', '', '.'], $val);
-            $val = floatval($val);
+            $val = normaliserMontant($val);
 
-            if($val > 0){
-                $montant = $val;
+            if($val != 0){
+                $montant = abs($val);
             }
         }
 
         // DEBIT
         if($montant == 0 && isset($mapping['debit'])){
             $val = $cells[$mapping['debit']] ?? 0;
-            $val = str_replace(['€',' ', ','], ['', '', '.'], $val);
-            $val = floatval($val);
+            $val = normaliserMontant($val);
 
-            if($val > 0){
-                $montant = $val;
+            if($val != 0){
+                $montant = abs($val);
             }
         }
 
         // MONTANT simple
         if($montant == 0 && isset($mapping['montant'])){
             $val = $cells[$mapping['montant']] ?? 0;
-            $val = str_replace(['€',' ', ','], ['', '', '.'], $val);
-            $montant = floatval($val);
+            $montant = abs(normaliserMontant($val));
         }
 
         if(!$date || !$ref || $montant == 0) continue;
 
         $date = normaliserDateTresorerie($date);
-        $ref  = normaliserRefTresorerie($ref);
+        if(!$date) continue;
+
         $montant = normaliserMontantTresorerie($montant);
 
         $key = $date . "|" . $ref;
 
-        $data[$key] = $montant;
+        if(!isset($data[$key])){
+            $data[$key] = 0;
+        }
+
+        $data[$key] += $montant;
     }
 
     return $data;
@@ -1000,8 +1113,25 @@ function normaliserReference($ref){
 function normaliserMontant($val){
     if($val === null) return 0;
 
-    $val = str_replace([' ', '€'], '', $val);
-    $val = str_replace(',', '.', $val);
+    $val = trim((string)$val);
+    $val = str_replace(["\xc2\xa0", ' ', '€', 'â‚¬'], '', $val);
+
+    $commaPos = strrpos($val, ',');
+    $dotPos = strrpos($val, '.');
+
+    if($commaPos !== false && $dotPos !== false){
+        if($commaPos > $dotPos){
+            $val = str_replace('.', '', $val);
+            $val = str_replace(',', '.', $val);
+        }else{
+            $val = str_replace(',', '', $val);
+        }
+    }elseif($commaPos !== false){
+        $val = str_replace(',', '.', $val);
+    }elseif(substr_count($val, '.') > 1){
+        $lastDot = strrpos($val, '.');
+        $val = str_replace('.', '', substr($val, 0, $lastDot)) . substr($val, $lastDot);
+    }
 
     return floatval($val);
 }
@@ -1105,21 +1235,25 @@ function chargerBudgetParPoste($filePath){
 
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
     $sheet = $spreadsheet->getActiveSheet();
+    $mapping = detecterColonnesBudgetRobuste($sheet);
 
     $data = [];
     $first = true;
 
     foreach ($sheet->getRowIterator() as $row){
 
-        if($first){ $first = false; continue; }
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)){ $first = false; continue; }
 
         $cells = [];
         foreach ($row->getCellIterator() as $cell){
             $cells[] = $cell->getValue();
         }
 
-        $poste   = $cells[1] ?? '';
-        $montant = $cells[2] ?? '';
+        $posteIndex = $mapping['poste'] ?? 1;
+        $montantIndex = $mapping['montant'] ?? 2;
+
+        $poste   = $cells[$posteIndex] ?? '';
+        $montant = $cells[$montantIndex] ?? '';
 
         if(!$poste || !$montant) continue;
 
@@ -1139,21 +1273,25 @@ function chargerDepensesParPoste($filePath){
 
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
     $sheet = $spreadsheet->getActiveSheet();
+    $mapping = detecterColonnesBudgetRobuste($sheet);
 
     $data = [];
     $first = true;
 
     foreach ($sheet->getRowIterator() as $row){
 
-        if($first){ $first = false; continue; }
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)){ $first = false; continue; }
 
         $cells = [];
         foreach ($row->getCellIterator() as $cell){
             $cells[] = $cell->getValue();
         }
 
-        $libelle = $cells[2] ?? '';
-        $montant = $cells[3] ?? '';
+        $libelleIndex = $mapping['poste'] ?? 2;
+        $montantIndex = $mapping['montant'] ?? 3;
+
+        $libelle = $cells[$libelleIndex] ?? '';
+        $montant = $cells[$montantIndex] ?? '';
 
         if(!$libelle || !$montant) continue;
 
@@ -1241,6 +1379,101 @@ function chargerResultatExcel($filePath){
 
     return 0; // si non trouvé
 }
+function chargerBudgetExcelRobuste($filePath){
+
+    $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
+    $sheet = $spreadsheet->getActiveSheet();
+
+    foreach ($sheet->getRowIterator() as $row) {
+        $cells = [];
+
+        foreach ($row->getCellIterator() as $cell) {
+            $cells[] = (string)($cell->getValue() ?? '');
+        }
+
+        foreach ($cells as $cellValue) {
+            $value = nettoyerColonne($cellValue);
+
+            if((str_contains($value, 'total') && str_contains($value, 'budget')) || str_contains($value, 'budget previsionnel')){
+                foreach(array_reverse($cells) as $val){
+                    $montant = normaliserMontant($val);
+                    if($montant != 0){
+                        return $montant;
+                    }
+                }
+            }
+        }
+    }
+
+    $mapping = detecterColonnesBudgetRobuste($sheet);
+    if(!isset($mapping['montant'])){
+        return 0;
+    }
+
+    $total = 0;
+    foreach ($sheet->getRowIterator() as $row) {
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)) continue;
+
+        $cells = [];
+        $cellIterator = $row->getCellIterator();
+        $cellIterator->setIterateOnlyExistingCells(false);
+
+        foreach ($cellIterator as $cell) {
+            $cells[] = $cell->getValue();
+        }
+
+        $total += normaliserMontant($cells[$mapping['montant']] ?? 0);
+    }
+
+    return $total;
+}
+
+function chargerResultatExcelRobuste($filePath){
+
+    $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
+    $sheet = $spreadsheet->getActiveSheet();
+
+    foreach ($sheet->getRowIterator() as $row) {
+        $cells = [];
+
+        foreach ($row->getCellIterator() as $cell) {
+            $cells[] = (string)($cell->getValue() ?? '');
+        }
+
+        foreach ($cells as $cellValue) {
+            $value = nettoyerColonne($cellValue);
+
+            if(str_contains($value, 'resultat net') || str_contains($value, 'solde net') || str_contains($value, 'benefice') || str_contains($value, 'perte')){
+                foreach(array_reverse($cells) as $val){
+                    $montant = normaliserMontant($val);
+                    if($montant != 0){
+                        return $montant;
+                    }
+                }
+            }
+        }
+    }
+
+    $mapping = detecterColonnesBudgetRobuste($sheet);
+    if(!isset($mapping['montant'])){
+        return 0;
+    }
+
+    $total = 0;
+    foreach ($sheet->getRowIterator() as $row) {
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)) continue;
+
+        $cells = [];
+        foreach ($row->getCellIterator() as $cell) {
+            $cells[] = $cell->getValue();
+        }
+
+        $total += normaliserMontant($cells[$mapping['montant']] ?? 0);
+    }
+
+    return $total;
+}
+
 function extraireTotalBudget($filePath){
 
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
@@ -1334,15 +1567,81 @@ function analyserAllocationRessources($filePath){
     ];
 }
 
+function analyserAllocationRessourcesRobuste($filePath){
+
+    $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
+    $sheet = $spreadsheet->getActiveSheet();
+    $mapping = detecterColonnesBudgetRobuste($sheet);
+
+    $totalCritique = 0;
+    $totalNonCritique = 0;
+
+    $depensesCritiques = [
+        'salaire','salaires','loyer','loyers',
+        'charges','impot','impots','taxe','taxes','energie',
+        'electricite','eau','assurance','fournisseur'
+    ];
+
+    $depensesNonCritiques = [
+        'marketing','formation','divers','fournitures',
+        'maintenance','publicite','communication','voyage',
+        'reception','cadeau','evenement'
+    ];
+
+    foreach ($sheet->getRowIterator() as $row) {
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)) continue;
+
+        $cells = [];
+        foreach ($row->getCellIterator() as $cell) {
+            $cells[] = (string)$cell->getValue();
+        }
+
+        $labelIndex = $mapping['poste'] ?? 2;
+        $montantIndex = $mapping['montant'] ?? null;
+        $label = nettoyerTexte($cells[$labelIndex] ?? '');
+
+        $montant = 0;
+        if($montantIndex !== null){
+            $montant = normaliserMontant($cells[$montantIndex] ?? 0);
+        }else{
+            foreach(array_reverse($cells) as $val){
+                $montant = normaliserMontant($val);
+                if($montant != 0) break;
+            }
+        }
+
+        if($montant == 0 || $label == '') continue;
+
+        foreach($depensesCritiques as $mot){
+            if(str_contains($label, $mot)){
+                $totalCritique += $montant;
+                continue 2;
+            }
+        }
+
+        foreach($depensesNonCritiques as $mot){
+            if(str_contains($label, $mot)){
+                $totalNonCritique += $montant;
+                continue 2;
+            }
+        }
+    }
+
+    return [
+        "critique" => $totalCritique,
+        "non_critique" => $totalNonCritique
+    ];
+}
+
 function chargerPrevisionAuto($filePath){
 
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
     $sheet = $spreadsheet->getActiveSheet();
 
-    $mapping = detecterColonnesBudget($sheet);
+    $mapping = detecterColonnesBudgetRobuste($sheet);
 
     if(!isset($mapping['poste']) || !isset($mapping['montant'])){
-        die(" Colonnes non détectées (poste / montant)");
+        return [];
     }
 
     $data = [];
@@ -1351,7 +1650,7 @@ function chargerPrevisionAuto($filePath){
     foreach ($sheet->getRowIterator() as $row) {
 
         // ignorer header
-        if($first){
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)){
             $first = false;
             continue;
         }
@@ -1362,14 +1661,13 @@ function chargerPrevisionAuto($filePath){
             $cells[] = trim((string)$cell->getValue());
         }
 
-        $poste = strtolower($cells[$mapping['poste']] ?? '');
+        $poste = nettoyerTexte($cells[$mapping['poste']] ?? '');
         $montant = $cells[$mapping['montant']] ?? 0;
 
         // nettoyage montant
-        $montant = str_replace(['€',' ', ','], ['', '', '.'], $montant);
-        $montant = floatval($montant);
+        $montant = normaliserMontant($montant);
 
-        if(!$poste || !is_numeric($montant)) continue;
+        if(!$poste || $montant == 0) continue;
 
         $data[$poste] = $montant;
     }
@@ -1381,10 +1679,10 @@ function chargerReelAuto($filePath){
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
     $sheet = $spreadsheet->getActiveSheet();
 
-    $mapping = detecterColonnesBudget($sheet);
+    $mapping = detecterColonnesBudgetRobuste($sheet);
 
     if(!isset($mapping['poste']) || !isset($mapping['montant'])){
-        die(" Colonnes non détectées (poste / montant)");
+        return [];
     }
 
     $data = [];
@@ -1392,7 +1690,7 @@ function chargerReelAuto($filePath){
 
     foreach ($sheet->getRowIterator() as $row) {
 
-        if($first){
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)){
             $first = false;
             continue;
         }
@@ -1403,13 +1701,12 @@ function chargerReelAuto($filePath){
             $cells[] = trim((string)$cell->getValue());
         }
 
-        $poste = strtolower($cells[$mapping['poste']] ?? '');
+        $poste = nettoyerTexte($cells[$mapping['poste']] ?? '');
         $montant = $cells[$mapping['montant']] ?? 0;
 
-        $montant = str_replace(['€',' ', ','], ['', '', '.'], $montant);
-        $montant = floatval($montant);
+        $montant = normaliserMontant($montant);
 
-        if(!$poste || !is_numeric($montant)) continue;
+        if(!$poste || $montant == 0) continue;
 
         $data[$poste] = $montant;
     }
@@ -1424,7 +1721,17 @@ function analyserPrevisions($prevision, $reel){
 
         $r = $reel[$poste] ?? 0;
 
-        if($prevu == 0) continue;
+        if($prevu == 0){
+            if($r > 0){
+                $resultats[$poste] = [
+                    "prevu" => $prevu,
+                    "reel" => $r,
+                    "ecart" => $r,
+                    "pct" => 100
+                ];
+            }
+            continue;
+        }
 
         $ecart = $r - $prevu;
         $pct = ($ecart / $prevu) * 100;
@@ -1435,6 +1742,17 @@ function analyserPrevisions($prevision, $reel){
             "ecart" => $ecart,
             "pct" => $pct
         ];
+    }
+
+    foreach($reel as $poste => $r){
+        if(!isset($prevision[$poste]) && $r > 0){
+            $resultats[$poste] = [
+                "prevu" => 0,
+                "reel" => $r,
+                "ecart" => $r,
+                "pct" => 100
+            ];
+        }
     }
 
     return $resultats;
@@ -1482,12 +1800,18 @@ function detecterColonnesBudget($sheet){
 
         // 🔥 LIBELLE (plus flexible)
         if(
-            str_contains($col, 'libell') || 
+            str_contains($col, 'libell') ||
+            str_contains($col, 'poste') ||
+            str_contains($col, 'rubrique') ||
+            str_contains($col, 'categorie') ||
+            str_contains($col, 'category') ||
+            str_contains($col, 'compte') ||
             str_contains($col, 'depense') ||
             str_contains($col, 'designation') ||
             str_contains($col, 'description')
         ){
             $mapping['libelle'] = $i;
+            $mapping['poste'] = $i;
         }
 
         // MONTANT
@@ -1499,11 +1823,66 @@ function detecterColonnesBudget($sheet){
         }
     }
 
-    // DEBUG
-    echo "<pre>";
-    print_r($cells);
-    print_r($mapping);
-    echo "</pre>";
+    return $mapping;
+}
+
+function detecterColonnesBudgetRobuste($sheet){
+
+    $mapping = [];
+    $bestCount = 0;
+
+    foreach ($sheet->getRowIterator() as $rowIndex => $row) {
+        if($rowIndex > 10) break;
+
+        $candidate = [];
+        $i = 0;
+
+        foreach ($row->getCellIterator() as $cell) {
+            $col = nettoyerColonne($cell->getValue());
+
+            if(
+                str_contains($col, 'libell') ||
+                str_contains($col, 'poste') ||
+                str_contains($col, 'rubrique') ||
+                str_contains($col, 'categorie') ||
+                str_contains($col, 'category') ||
+                str_contains($col, 'compte') ||
+                str_contains($col, 'depense') ||
+                str_contains($col, 'designation') ||
+                str_contains($col, 'description')
+            ){
+                $candidate['libelle'] = $i;
+                $candidate['poste'] = $i;
+            }
+
+            if(
+                str_contains($col, 'montant') ||
+                str_contains($col, 'budget') ||
+                str_contains($col, 'prevu') ||
+                str_contains($col, 'prevision') ||
+                str_contains($col, 'reel') ||
+                str_contains($col, 'realise') ||
+                str_contains($col, 'total') ||
+                str_contains($col, 'valeur')
+            ){
+                $candidate['montant'] = $i;
+            }
+
+            $i++;
+        }
+
+        $count = count($candidate);
+        if($count > $bestCount){
+            $candidate['_header_row'] = $rowIndex;
+            $mapping = $candidate;
+            $bestCount = $count;
+        }
+
+        if((isset($candidate['poste']) || isset($candidate['libelle'])) && isset($candidate['montant'])){
+            $candidate['_header_row'] = $rowIndex;
+            return $candidate;
+        }
+    }
 
     return $mapping;
 }
@@ -1512,10 +1891,10 @@ function chargerDepenses($filePath){
     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
     $sheet = $spreadsheet->getActiveSheet();
 
-    $mapping = detecterColonnesBudget($sheet);
+    $mapping = detecterColonnesBudgetRobuste($sheet);
 
     if(!isset($mapping['montant']) || !isset($mapping['libelle'])){
-        die(" Colonnes libelle/montant introuvables");
+        return [];
     }
 
     $data = [];
@@ -1523,7 +1902,7 @@ function chargerDepenses($filePath){
 
     foreach ($sheet->getRowIterator() as $row) {
 
-        if($first){
+        if($row->getRowIndex() <= ($mapping['_header_row'] ?? 1)){
             $first = false;
             continue;
         }
@@ -1559,17 +1938,12 @@ function chargerJustificatifsImages($files){
 
         $name = $files['name'][$i];
 
-        echo "<hr>";
-        echo "<h3> $name</h3>";
-
         //  OCR (ou fallback)
        $texte = shell_exec("\"C:\\Program Files\\Tesseract-OCR\\tesseract.exe\" \"$tmp\" stdout -l fra 2>&1");
 
         if(!$texte){
             $texte = $name; // fallback
         }
-
-        echo "<pre>$texte</pre>";
 
         // extraction montant simple
        // 1. Chercher "TOTAL TTC" en priorité
@@ -1591,19 +1965,12 @@ else{
     }
 }
 
-        echo " Montant : $montant<br>";
-
         //  NE PAS FILTRER
         $data[] = [
             "texte" => strtolower($texte),
             "montant" => $montant
         ];
     }
-
-    // DEBUG FINAL
-    echo "<pre>JUSTIFS:";
-    print_r($data);
-    echo "</pre>";
 
     return $data;
 }
@@ -1644,14 +2011,17 @@ function pieceExisteDansExcel($justif, $depenses){
             }
         }
 
-        if($score >= 1){
+        $motsSignificatifs = array_filter($mots, fn($mot) => strlen($mot) > 3);
+        $minimum = min(2, max(1, count($motsSignificatifs)));
+
+        if($score >= $minimum){
             return true;
         }
 
         // ✔ fallback similarité (mais sur texte réduit)
         similar_text($libelle, substr($texteOCR, 0, 200), $pct);
 
-        if($pct > 50){
+        if($pct > 70){
             return true;
         }
     }

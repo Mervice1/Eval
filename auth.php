@@ -40,44 +40,6 @@ function requireRole($roles = []){
     }
 }
 function redirectByRole(){
-
-    $role = userRole();
-    // echo "Role : $role";
-
-    switch($role){
-
-        case 'Administrateur':
-
-            header(
-                "Location: admin/index.php"
-            );
-
-        break;
-
-        case 'Controleur':
-
-            header(
-                "Location: processus.php"
-            );
-
-        break;
-
-        case 'Lecteur':
-
-            header(
-                "Location: tableau_de_bord.php"
-            );
-
-        break;
-
-        default:
-
-            header(
-                "Location: index.php"
-            );
-
-        break;
-    }
-
+    header("Location: /Evalution_app/index.php");
     exit;
 }

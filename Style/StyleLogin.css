@@ -1,7 +1,7 @@
 body {
     margin: 0;
     font-family: Arial;
-    background: #f4f7fb;
+    background: linear-gradient(135deg, rgb(170, 186, 238), #ffffff);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -18,7 +18,7 @@ body {
 
 h1 {
     margin-top: 0;
-    color: #007BFF;
+    color:#1e3a8a;
     text-align: center;
 }
 
@@ -40,19 +40,87 @@ input {
     box-sizing: border-box;
 }
 
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    padding-right: 46px;
+}
+
 button {
     width: 100%;
     padding: 14px;
     border: none;
     border-radius: 8px;
-    background: #007BFF;
+    background: #1e3a8a;
     color: white;
     font-weight: bold;
     cursor: pointer;
 }
 
+.login-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.button-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+}
+
 button:hover {
     background: #0056b3;
+}
+
+.password-field .toggle-password {
+    appearance: none;
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    width: 34px !important;
+    min-width: 34px;
+    height: 34px !important;
+    min-height: 34px;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: grid;
+    place-items: center;
+    border: none !important;
+    border-radius: 8px;
+    background: transparent !important;
+    color: #64748b !important;
+    box-shadow: none !important;
+    line-height: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.password-field .toggle-password:hover {
+    background: #eef2f7 !important;
+    color: #1e3a8a !important;
+}
+
+.password-field .toggle-password svg {
+    width: 19px;
+    height: 19px;
+    display: block;
+}
+
+.password-field .toggle-password .eye-closed {
+    display: none;
+}
+
+.password-field .toggle-password[aria-pressed="true"] .eye-open {
+    display: none;
+}
+
+.password-field .toggle-password[aria-pressed="true"] .eye-closed {
+    display: block;
 }
 
 .error {

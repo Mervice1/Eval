@@ -43,7 +43,7 @@ function e($value)
     <ul>
         <li><a href="Tableau_de_bord.php" class="active"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13h6V4H4z"/><path d="M14 20h6V4h-6z"/><path d="M4 20h6v-3H4z"/></svg>Dashboard</a></li>
         <li><a href="rapport.php"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6"/><path d="M10 17h6"/></svg>Rapport</a></li>
-        <li><a href="processus.php">Nouvelle évaluation</a></li>
+        <li><a href="evaluation.php">Nouvelle évaluation</a></li>
         <li><a href="parametres.php">Paramètres</a></li>
     </ul>
 </div>
@@ -57,7 +57,7 @@ function e($value)
         <div class="header">
             <h2>Tableau de Bord</h2>
             <p class="subtitle">Vue d'ensemble des évaluations de risques</p>
-            <a href="processus.php" class="btn">Nouvelle évaluation</a>
+            <a href="evaluation.php" class="btn">Nouvelle évaluation</a>
         </div>
 
         <!-- Summary cards -->

@@ -6,6 +6,14 @@ requireRole([
     
 ]);?>
 <?php
+$mode_evaluation = $_GET['mode'] ?? ($_SESSION['mode_evaluation'] ?? 'complete');
+
+if(!in_array($mode_evaluation, ['complete', 'processus', 'documents'])){
+    $mode_evaluation = 'complete';
+}
+
+$_SESSION['mode_evaluation'] = $mode_evaluation;
+
 $sql_processus = "SELECT DISTINCT processus FROM risque";
 $result_processus = $conn->query($sql_processus);
 ?>
@@ -37,8 +45,9 @@ $result_processus = $conn->query($sql_processus);
 <?php include("nav.php"); ?>
 
     <div class="card">
-        <h2>Choisissez un processus </h2>
+        <h2>Choisissez un processus</h2>
         <form method="get" action="risque.php" onsubmit="return validerFormulaire()">
+            <input type="hidden" name="mode" value="<?php echo htmlspecialchars($mode_evaluation, ENT_QUOTES, 'UTF-8'); ?>">
             <?php
             if ($result_processus->num_rows > 0) {
                 while($row = $result_processus->fetch_assoc()) {
@@ -55,8 +64,8 @@ $result_processus = $conn->query($sql_processus);
             <p id="messageErreur" class="error">Veuillez choisir un processus avant de continuer.</p>
             <?php
             echo "<div class='actions'>";
-            echo "<a href='index.php' class='btn-retour'><svg class='action-icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><path d='m12 19-7-7 7-7'/><path d='M19 12H5'/></svg>Retour</a>";
-            echo "<button type='submit'><svg class='action-icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><path d='M5 12h14'/><path d='m12 5 7 7-7 7'/></svg>Afficher les risques</button>";
+            echo "<a href='evaluation.php' class='btn-retour'>Retour</a>";
+            echo "<button type='submit'>Afficher les risques</button>";
             echo "</div>";
             ?>
         </form>

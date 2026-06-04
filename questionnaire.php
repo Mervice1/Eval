@@ -10,6 +10,13 @@ requireRole([
 
 $initialQuestion = max(0, (int)($_POST['restore_step'] ?? 0));
 $savedResponses = $_POST['reponses'] ?? [];
+$mode_evaluation = $_POST['mode_evaluation'] ?? ($_SESSION['mode_evaluation'] ?? 'complete');
+
+if(!in_array($mode_evaluation, ['complete', 'processus', 'documents'])){
+    $mode_evaluation = 'complete';
+}
+
+$_SESSION['mode_evaluation'] = $mode_evaluation;
 
 function e($value)
 {
@@ -31,6 +38,7 @@ function e($value)
 let currentQuestion = <?php echo $initialQuestion; ?>;
 
 const processus = "<?php echo htmlspecialchars($_POST['processus'] ?? '', ENT_QUOTES); ?>";
+const modeEvaluation = "<?php echo htmlspecialchars($mode_evaluation, ENT_QUOTES); ?>";
 
 /*
 |--------------------------------------------------------------------------
@@ -53,6 +61,9 @@ function showQuestion(index){
         const actions = questions[index].querySelector(".actions");
 
         if(index === questions.length - 1){
+            const labelFinal = modeEvaluation === "processus"
+                ? "Voir le rapport"
+                : "Continuer vers l'analyse";
 
             actions.innerHTML = `
                 <button type="button" class="btn back" onclick="prevQuestion()">
@@ -60,7 +71,7 @@ function showQuestion(index){
                 </button>
 
                 <button type="submit" class="btn next">
-                    Continuer vers l'analyse
+                    ${labelFinal}
                 </button>
             `;
 
@@ -117,7 +128,7 @@ function nextQuestion(){
 
 /*
 |--------------------------------------------------------------------------
-| QUESTION PRECEDENTE
+| QUESTION PRÉCÉDENTE
 |--------------------------------------------------------------------------
 */
 
@@ -211,10 +222,14 @@ if(isset($_POST['risque'])){
     |--------------------------------------------------------------------------
     */
 
+    $action_questionnaire = ($mode_evaluation === 'processus')
+        ? 'analyse_theorique.php'
+        : 'documents.php';
+
     echo "
     <form
         method='post'
-        action='documents.php'
+        action='".$action_questionnaire."'
     >
     ";
 
@@ -237,6 +252,14 @@ if(isset($_POST['risque'])){
         type='hidden'
         name='risque'
         value='".$id_risque."'
+    >
+    ";
+
+    echo "
+    <input
+        type='hidden'
+        name='mode_evaluation'
+        value='".e($mode_evaluation)."'
     >
     ";
 

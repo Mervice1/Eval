@@ -36,15 +36,32 @@ $rapport_detail       = $data['rapport_detail'];
 
 $score_final          = $data['score_final'];
 $niveau_final         = $data['niveau_final'];
+$cause_identifiee     = $data['cause_identifiee'] ?? '';
+$niveau_documentaire  = $data['niveau_documentaire'] ?? '';
+$mode_evaluation      = $data['mode_evaluation'] ?? ($_SESSION['mode_evaluation'] ?? 'complete');
 
-$message_theorique = "Le processus est correctement gere en theorie.";
-
-if($niveau_theorique == "Moyen"){
-    $message_theorique = "Le processus est partiellement gere en theorie. Certaines reponses montrent des points de controle a renforcer.";
+if(!in_array($mode_evaluation, ['complete', 'processus', 'documents'])){
+    $mode_evaluation = 'complete';
 }
 
-if($niveau_theorique == "ElevÃ©" || $niveau_theorique == "Eleve"){
-    $message_theorique = "Le processus est insuffisamment gere en theorie. Les reponses indiquent un niveau de risque important avant meme l'analyse documentaire.";
+function afficherNiveauTexte($niveau){
+    $niveau = (string)$niveau;
+
+    return str_replace(
+        ['Eleve', 'Elevé', 'Elévé', 'ElevÃ©', 'Risque eleve', 'Risque Elevé'],
+        ['Élevé', 'Élevé', 'Élevé', 'Élevé', 'Risque élevé', 'Risque élevé'],
+        $niveau
+    );
+}
+
+$message_theorique = "Le processus est correctement géré en théorie.";
+
+if($niveau_theorique == "Moyen"){
+    $message_theorique = "Le processus est partiellement géré en théorie. Certaines réponses montrent des points de contrôle à renforcer.";
+}
+
+if($niveau_theorique == "Élevé" || $niveau_theorique == "Elevé" || $niveau_theorique == "Eleve"){
+    $message_theorique = "Le processus est insuffisamment géré en théorie. Les réponses indiquent un niveau de risque important avant même l'analyse documentaire.";
 }
 
 /*
@@ -465,6 +482,7 @@ if($recommandation === ""){
 
 </div>
 
+<?php if($mode_evaluation !== 'documents'): ?>
 <!-- QUESTIONNAIRE -->
 
 <div class="card">
@@ -488,7 +506,7 @@ if($recommandation === ""){
         </div>
 
         <div class="box">
-            <span>Score Théorique</span>
+            <span>Score théorique</span>
             <strong>
                 <?php echo round($score_theorique,2); ?>
             </strong>
@@ -504,15 +522,15 @@ if($recommandation === ""){
         $classeTheo = "moyen";
     }
 
-    if($niveau_theorique == "Elevé"){
+    if($niveau_theorique == "Élevé" || $niveau_theorique == "Elevé"){
         $classeTheo = "eleve";
     }
 
     ?>
 
     <div class="badge <?php echo $classeTheo; ?>">
-        Niveau Théorique :
-        <?php echo $niveau_theorique; ?>
+        Niveau théorique :
+        <?php echo afficherNiveauTexte($niveau_theorique); ?>
     </div>
 
     <div class="recommandation" style="margin-top:20px;">
@@ -520,7 +538,9 @@ if($recommandation === ""){
     </div>
 
 </div>
+<?php endif; ?>
 
+<?php if($mode_evaluation !== 'processus'): ?>
 <!-- ANALYSE DOCUMENTAIRE -->
 
 <div class="card">
@@ -541,13 +561,13 @@ if($recommandation === ""){
             <span>Score retenu</span>
 
             <strong>
-                <?php echo round($score_theorique,2); ?>
+                <?php echo round($score_final,2); ?>/100
             </strong>
         </div>
 
         <div class="box">
 
-            <span>Niveau theorique retenu</span>
+            <span>Niveau documentaire</span>
 
             <?php
 
@@ -558,10 +578,18 @@ if($recommandation === ""){
             }
 
             if($niveau_final == "Elevé"){
-                $classeFinal = "eleve";
+                $classeFinal = "élevé";
+            }
+
+            if($niveau_final == "Elevé"){
+                $classeFinal = "élevé";
             }
 
           ?>
+
+            <strong class="<?php echo $classeFinal; ?>" style="display:inline-block;color:white;border-radius:30px;padding:10px 16px;font-size:16px;">
+                <?php echo htmlspecialchars(afficherNiveauTexte($niveau_documentaire ?: $niveau_final)); ?>
+            </strong>
 
 
         </div>
@@ -574,7 +602,7 @@ if($recommandation === ""){
 
 <div class="card">
 
-    <h2>Details de l'analyse documentaire</h2>
+    <h2>Détails de l'analyse documentaire</h2>
 
     <div class="detail">
 
@@ -583,6 +611,7 @@ if($recommandation === ""){
     </div>
 
 </div>
+<?php endif; ?>
 
 <!-- RECOMMANDATIONS -->
 
@@ -669,18 +698,21 @@ if($recommandation === ""){
 
         </form>
 
-        <a href="processus.php" class="btn retour">
+        <a href="evaluation.php" class="btn retour">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M15 6 9 12l6 6"/><path d="M10 12h10"/><path d="M4 5v14"/></svg>
             Nouvelle évaluation
         </a>
-
+        <a href="index.php" class="btn retour">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 3v18"/></svg>
+            Quitter
+        </a>
     </div>
 
 </div>
 
 <div class="footer">
 
-    Système  d’évaluation des risques financiers
+    Système d’évaluation des risques financiers
 
 </div>
 
@@ -692,3 +724,4 @@ if($recommandation === ""){
 <?php
 $conn->close();
 ?>
+

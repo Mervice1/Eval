@@ -57,6 +57,17 @@ function e($value)
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
+function displayText($value)
+{
+    $value = (string)$value;
+
+    return str_replace(
+        ['Eleve', 'Elevé', 'Elévé', 'ElevÃ©', 'Risque eleve', 'Risque Elevé'],
+        ['Élevé', 'Élevé', 'Élevé', 'Élevé', 'Risque élevé', 'Risque élevé'],
+        $value
+    );
+}
+
 function badgeClass($niveau)
 {
     $niveau = strtolower((string)$niveau);
@@ -78,7 +89,7 @@ function evaluationUserName($evaluation, $has_utilisateur_nom)
         return $evaluation['utilisateur_nom'];
     }
 
-    return 'Non enregistre';
+    return 'Non enregistré';
 }
 
 $role = $_SESSION['user']['role'] ?? '';
@@ -99,20 +110,20 @@ $role = $_SESSION['user']['role'] ?? '';
     <section class="reports-header">
         <div>
             <p class="eyebrow">Historique</p>
-            <h1>Rapports des evaluations precedentes</h1>
+            <h1>Rapports des évaluations précédentes</h1>
         </div>
 
         <?php if($role === 'Controleur'): ?>
-            <a class="primary-link" href="processus.php">Nouvel audit</a>
+            <a class="primary-link" href="evaluation.php">Nouvelle évaluation</a>
         <?php endif; ?>
     </section>
 
     <section class="reports-layout">
         <aside class="reports-list">
-            <h2>Evaluations</h2>
+            <h2>Évaluations</h2>
 
             <?php if(count($evaluations) === 0): ?>
-                <p class="empty">Aucune evaluation enregistree.</p>
+                <p class="empty">Aucune évaluation enregistrée.</p>
             <?php endif; ?>
 
             <?php foreach($evaluations as $evaluation): ?>
@@ -124,7 +135,7 @@ $role = $_SESSION['user']['role'] ?? '';
                     <small><?php echo e($evaluation['processus']); ?></small>
                     <small>Par <?php echo e(evaluationUserName($evaluation, $has_utilisateur_nom)); ?></small>
                     <span class="mini-badge <?php echo badgeClass($evaluation['niveau']); ?>">
-                        <?php echo e($evaluation['niveau']); ?>
+                        <?php echo e(displayText($evaluation['niveau'])); ?>
                     </span>
                 </a>
             <?php endforeach; ?>
@@ -133,8 +144,8 @@ $role = $_SESSION['user']['role'] ?? '';
         <section class="report-detail">
             <?php if(!$selected): ?>
                 <div class="detail-card">
-                    <h2>Aucun rapport selectionne</h2>
-                    <p>Selectionnez une evaluation dans la liste pour afficher son rapport complet.</p>
+                    <h2>Aucun rapport sélectionné</h2>
+                    <p>Sélectionnez une évaluation dans la liste pour afficher son rapport complet.</p>
                 </div>
             <?php else: ?>
                 <div class="detail-card hero-card">
@@ -142,11 +153,11 @@ $role = $_SESSION['user']['role'] ?? '';
                         <p class="eyebrow">Rapport du <?php echo e($selected['date_eval']); ?></p>
                         <h2><?php echo e($selected['risque']); ?></h2>
                         <p><?php echo e($selected['processus']); ?></p>
-                        <p>Evaluation faite par <?php echo e(evaluationUserName($selected, $has_utilisateur_nom)); ?></p>
+                        <p>Évaluation faite par <?php echo e(evaluationUserName($selected, $has_utilisateur_nom)); ?></p>
                     </div>
 
                     <span class="status-badge <?php echo badgeClass($selected['niveau']); ?>">
-                        <?php echo e($selected['niveau']); ?>
+                        <?php echo e(displayText($selected['niveau'])); ?>
                     </span>
                 </div>
 
@@ -157,7 +168,7 @@ $role = $_SESSION['user']['role'] ?? '';
                     </div>
 
                     <div class="metric-card">
-                        <span>Probabilite</span>
+                        <span>Probabilité</span>
                         <strong><?php echo e($selected['probabilite_total']); ?></strong>
                     </div>
 
@@ -167,40 +178,40 @@ $role = $_SESSION['user']['role'] ?? '';
                     </div>
 
                     <div class="metric-card">
-                        <span>Evaluateur</span>
+                        <span>Évaluateur</span>
                         <strong><?php echo e(evaluationUserName($selected, $has_utilisateur_nom)); ?></strong>
                     </div>
 
                     <div class="metric-card">
-                        <span>Score theorique</span>
+                        <span>Score théorique</span>
                         <strong>
-                            <?php echo $has_score_theorique ? e($selected['score_theorique']) : 'Non enregistre'; ?>
+                            <?php echo $has_score_theorique ? e($selected['score_theorique']) : 'Non enregistré'; ?>
                         </strong>
                     </div>
 
                     <div class="metric-card">
-                        <span>Niveau theorique</span>
+                        <span>Niveau théorique</span>
                         <strong>
-                            <?php echo $has_niveau_theorique ? e($selected['niveau_theorique']) : 'Non enregistre'; ?>
+                            <?php echo $has_niveau_theorique ? e(displayText($selected['niveau_theorique'])) : 'Non enregistré'; ?>
                         </strong>
                     </div>
 
                     <div class="metric-card">
                         <span>Score OCR</span>
                         <strong>
-                            <?php echo $has_score_ocr ? e($selected['score_ocr']) . '%' : 'Non enregistre'; ?>
+                            <?php echo $has_score_ocr ? e($selected['score_ocr']) . '%' : 'Non enregistré'; ?>
                         </strong>
                     </div>
                 </div>
 
                 <div class="detail-card">
-                    <h2>Details des anomalies</h2>
+                    <h2>Détails des anomalies</h2>
 
                     <div class="rich-text">
                         <?php if($has_rapport_detail && !empty($selected['rapport_detail'])): ?>
                             <?php echo $selected['rapport_detail']; ?>
                         <?php else: ?>
-                            <p>Les details OCR ne sont pas disponibles pour cette ancienne evaluation.</p>
+                            <p>Les détails OCR ne sont pas disponibles pour cette ancienne évaluation.</p>
                         <?php endif; ?>
                     </div>
                 </div>
